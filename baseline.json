@@ -1,0 +1,22 @@
+{
+  "file": "HiOS Launcher_16.3.0.389.apk",
+  "sha256": "890cc81ff9f4f5f01713d82c0bca69499d6df68e3be52100cc04c1f0d9bc756a",
+  "size_bytes": 31767547,
+  "manifest": {
+    "package": "com.transsion.launcher3",
+    "versionName": "16.3.0.389",
+    "versionCode": 160300389,
+    "compileSdkVersion": 36,
+    "compileSdkVersionCodename": "16"
+  },
+  "dex": {
+    "classes.dex": 8294760,
+    "classes2.dex": 7888044,
+    "classes3.dex": 1744388
+  },
+  "native_libraries": [
+    "lib/arm64-v8a/libjni_aiinterface.so",
+    "lib/arm64-v8a/libmmkv.so"
+  ],
+  "zip_entries": 2710
+}
