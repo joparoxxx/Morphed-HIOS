@@ -6,11 +6,18 @@ Experimental, device-specific Morphe patches for the Transsion HiOS Launcher.
 **Package:** `com.transsion.launcher3`  
 **Device baseline:** TECNO POVA 7 Ultra 5G (LJ9)
 
-> Status: reverse-engineering in progress. No functional patch or installable patched APK has been released. Do not add this source to Morphe Manager expecting a working patch yet.
+> Status: first experimental Liquid Settings UI patch is implemented and its Morphe bundle compiles. The patch has not yet been applied to the baseline APK or tested on-device. Treat it as experimental; do not install a patched launcher without a verified rollback path.
+
+## Current patch
+
+- **Enable existing Liquid settings UI** — overrides the existing Liquid capability-check methods in Dark Theme, Search Bar, and main Settings activities so those screens take their built-in Liquid UI paths.
+- This does not create a new blur renderer or guarantee that every Liquid visual effect is supported by the device.
+- Compatibility is restricted to package `com.transsion.launcher3`, version `16.3.0.389`.
+- Patch is opt-in (not selected by default).
 
 ## Development status
 
-The repository is being built from the official Morphe Patches template. The APK baseline and all confirmed findings are tracked in [BASELINE_AUDIT.md](BASELINE_AUDIT.md). The actionable work list is [PATCH_ROADMAP.md](PATCH_ROADMAP.md).
+The repository is built from the Morphe patches Gradle plugin. The APK baseline and confirmed findings are tracked in [BASELINE_AUDIT.md](BASELINE_AUDIT.md). The actionable work list is [PATCH_ROADMAP.md](PATCH_ROADMAP.md).
 
 ## Planned patch modules
 
@@ -24,10 +31,8 @@ Every module will be independently selectable and guarded by exact package/versi
 
 ## Build
 
-The project follows the Morphe patches Gradle plugin and template. Once the build scaffold is complete, use:
-
 ```bash
-./gradlew buildAndroid
+./gradlew :patches:buildAndroid
 ```
 
 The generated bundle is expected under `patches/build/libs/`.
