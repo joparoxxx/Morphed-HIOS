@@ -12,10 +12,12 @@
 - [x] Verify uploaded APK size and SHA-256 against the Termux source file
 
 ## Reverse engineering
-- [ ] Retrieve the released APK into the analysis environment
-- [ ] Decode binary AndroidManifest.xml and resources.arsc
-- [ ] Decompile classes.dex, classes2.dex and classes3.dex
-- [ ] Map settings, workspace, dock, folder, icon and animation classes
+- [x] Reconfirm package/version/SDK and DEX/resource sizes using AAPT and unzip in Termux
+- [x] Decompile all three DEX files with JADX; 11,208 Java files emitted
+- [x] Locate the five known settings classes in the decompiled source tree
+- [x] Identify primary Quickstep launcher activity and key declared services from manifest
+- [ ] Retrieve decompiled source bundle into the repository analysis workspace
+- [ ] Inspect exact method bodies and bytecode for settings, workspace, dock, folder, icon and animation classes
 - [ ] Identify exact resource IDs and layout/style definitions
 - [ ] Validate candidate fingerprints against the exact APK
 
@@ -50,4 +52,33 @@ Source file SHA-256 (verified in Termux):
 `890cc81ff9f4f5f01713d82c0bca69499d6df68e3be52100cc04c1f0d9bc756a`
 Size: 31,767,547 bytes.
 
-The next blocking action is to download the release asset into a readable analysis environment and perform binary/DEX/resource inspection. No behavior-changing patch has been implemented yet.
+Termux inspection reconfirmed:
+- Package: `com.transsion.launcher3`
+- Version: `16.3.0.389`; version code: `160300389`
+- compileSdk 36, targetSdk 36, minSdk 35
+- DEX sizes: 8,294,760 / 7,888,044 / 1,744,388 bytes
+- `resources.arsc`: 8,293,728 bytes; binary manifest: 85,460 bytes
+- JADX 1.5.5 emitted 11,208 Java files. It reported six decompilation errors; the bulk output exists and the five settings classes below were found.
+
+Confirmed decompiled class paths:
+- `com.transsion.launcher3.setting.TrSettingActivity`
+- `com.transsion.launcher3.setting.DarkThemeSettingActivity`
+- `com.transsion.launcher3.setting.FolderSettingActivity`
+- `com.transsion.launcher3.setting.SearchBarSettingActivity`
+- `com.transsion.xlauncher.iconstyle.IconStyleSettingActivity`
+
+Confirmed manifest components include:
+- Home activity: `com.android.launcher3.uioverrides.QuickstepLauncher`
+- Quickstep service: `com.android.quickstep.TouchInteractionService`
+- Taskbar service: `com.android.launcher3.taskbar.process.TaskbarInteractionService`
+- Transsion notification listener: `com.transsion.xlauncher.popup.NotificationListener`
+- Transsion pre-build service: `com.transsion.launcher3.TrLauncherPreBuildService`
+
+Preliminary method evidence from JADX output:
+- `DarkThemeSettingActivity`: `isSupportLiquidEffectEnable()`, `updateSwitch(...)`, `initView(Bundle)`, `doBusiness()`
+- `SearchBarSettingActivity`: `isSupportLiquidEffectEnable()`, `applySearchBarCustomizeVisibility(boolean)`, `updateSwitch(...)`, `initView(Bundle)`, `doBusiness()`
+- `FolderSettingActivity`: `initView(Bundle)`, `doBusiness()`, folder radio-group callbacks and `updateSwitch(...)`
+- `TrSettingActivity`: fields for grid, icon style, folder, search bar, page effect, dock/recents, dynamic effect customization and related settings.
+These names are leads only. Method bodies, DEX offsets, instructions, resource IDs and safe patch points remain unverified.
+
+Next blocking item: make the JADX output available to the analysis workspace without asking the user to manually inspect source. A compact archive containing the five settings Java files plus relevant resource tables is sufficient for the first targeted pass; obtain it only if direct APK analysis is unavailable.
