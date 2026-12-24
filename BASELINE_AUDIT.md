@@ -1,48 +1,78 @@
 # HiOS Launcher Enhancer — baseline audit
 
 ## Source APK
-- File: `HiOS Launcher_16.3.0.389.apk`
+- File: `HiOS.Launcher_16.3.0.389.apk`
 - Size: 31,767,547 bytes
 - SHA-256: `890cc81ff9f4f5f01713d82c0bca69499d6df68e3be52100cc04c1f0d9bc756a`
-- Package previously identified: `com.transsion.launcher3` (must be reconfirmed by binary inspection in this session)
-- Version previously identified: `16.3.0.389`, version code `160300389` (must be reconfirmed by binary inspection)
-- Earlier recorded compileSdk: 36 / Android 16
-- Earlier recorded ZIP entries: 2,710
-- Earlier recorded DEX sizes: classes.dex (8,294,760 bytes), classes2.dex (7,888,044 bytes), classes3.dex (1,744,388 bytes)
-- Earlier recorded native libraries: `lib/arm64-v8a/libjni_aiinterface.so`, `lib/arm64-v8a/libmmkv.so`
-- Earlier recorded resources.arsc: 8,293,728 bytes
-- Earlier recorded AndroidManifest.xml: 85,460 bytes
+- Package: `com.transsion.launcher3`
+- Version: `16.3.0.389`; version code: `160300389`
+- compileSdk: 36; targetSdk: 36; minSdk: 35
+- DEX sizes: `classes.dex` 8,294,760 bytes; `classes2.dex` 7,888,044 bytes; `classes3.dex` 1,744,388 bytes
+- `resources.arsc`: 8,293,728 bytes
+- `AndroidManifest.xml`: 85,460 bytes
 
-### Current source verification
-The user ran `sha256sum` in Termux against the APK in the phone's Download folder. The result was exactly:
-`890cc81ff9f4f5f01713d82c0bca69499d6df68e3be52100cc04c1f0d9bc756a`
-
-The APK was uploaded as a GitHub Release asset:
+## Source integrity
+The original APK was uploaded as a GitHub Release asset:
 https://github.com/joparoxxx/Morphed-HIOS/releases/tag/baseline-hios-16.3.0.389
 
-GitHub reported the asset as uploaded with size 31,767,547 bytes. This confirms the uploaded asset metadata and source-file hash reported by Termux; it does not yet mean the binary has been decompiled in the current analysis environment.
+The user downloaded the release asset in Termux and verified that its SHA-256 exactly matches the source APK on the phone:
+`890cc81ff9f4f5f01713d82c0bca69499d6df68e3be52100cc04c1f0d9bc756a`
 
-## Confirmed identifiers (prior inspection; reconfirm)
-Earlier manifest/DEX string inspection reported `com.transsion.launcher3`, `com.android.launcher3`, `TrSettingActivity`, `DarkThemeSettingActivity`, `FolderSettingActivity`, `SearchBarSettingActivity`, and `IconStyleSettingActivity`. These are leads, not validated patch fingerprints.
+## Termux reverse-engineering evidence
+Tools installed: JADX 1.5.5, OpenJDK 21, AAPT/AAPT2.
+
+AAPT reconfirmed package, version, version code, SDK levels, and manifest data. ZIP inspection reconfirmed all three DEX sizes and the resource/manifest sizes above.
+
+JADX command used:
+```sh
+jadx -r -j 2 --no-inline-anonymous -d jadx-out HiOS.Launcher_16.3.0.389.apk
+```
+Result: 11,208 Java source files emitted. JADX reported six decompilation errors, so individual class output must be checked before relying on any reconstructed method body.
+
+### Confirmed class paths
+- `com.transsion.launcher3.setting.TrSettingActivity`
+- `com.transsion.launcher3.setting.DarkThemeSettingActivity`
+- `com.transsion.launcher3.setting.FolderSettingActivity`
+- `com.transsion.launcher3.setting.SearchBarSettingActivity`
+- `com.transsion.xlauncher.iconstyle.IconStyleSettingActivity`
+
+### Preliminary method and field evidence
+From the user's grep output:
+- `DarkThemeSettingActivity`: `isSupportLiquidEffectEnable()`, `updateSwitch(OSListItemView, boolean)`, `initView(Bundle)`, `doBusiness()`.
+- `SearchBarSettingActivity`: `isSupportLiquidEffectEnable()`, `applySearchBarCustomizeVisibility(boolean)`, `updateSwitch(OSListItemView, boolean)`, `initView(Bundle)`, `doBusiness()`.
+- `FolderSettingActivity`: `initView(Bundle)`, `doBusiness()`, folder radio-group callbacks, and `updateSwitch(OSListItemView, boolean)`.
+- `TrSettingActivity` contains fields associated with grid layout, icon style, folder scroll, search bar, page-turn effect, dock/recents, dynamic-effect customization, and other launcher settings.
+
+These are discovery leads, not validated patch points. Do not infer method semantics solely from names.
+
+### Confirmed manifest components
+- Main HOME activity: `com.android.launcher3.uioverrides.QuickstepLauncher`
+- Quickstep service: `com.android.quickstep.TouchInteractionService`
+- Taskbar service: `com.android.launcher3.taskbar.process.TaskbarInteractionService`
+- Notification listener: `com.transsion.xlauncher.popup.NotificationListener`
+- Pre-build service: `com.transsion.launcher3.TrLauncherPreBuildService`
 
 ## Repository and build evidence
 - Repository: `joparoxxx/Morphed-HIOS`
-- Active branch: `dev`; `main` remains untouched.
+- Active development branch: `dev`; `main` remains untouched.
 - Morphe Gradle plugin: `software.morphe.patches` version `2.3.1`.
 - CI run `51467497443` completed successfully on commit `f8165dd001dcb331f99a13317836535beaf47048`.
-- Uploaded workflow artifact: `hios-launcher-enhancer-mpp`, artifact ID `17718398096`, size 12,694 bytes, expires 2027-01-06.
-- A successful scaffold build proves the Gradle/Morphe project compiles and produces an artifact; it does **not** prove that a HiOS modification patch exists or works.
-- No behavior-changing patch is implemented. No patched APK or installable launcher has been produced.
+- Artifact: `hios-launcher-enhancer-mpp`, artifact ID `17718398096`, size 12,694 bytes.
+- The successful CI run proves only that the scaffold compiles and emits an MPP. It does not prove a functional HiOS patch exists.
 
-## Limits of current inspection
-The existing findings are archive/manifest/string-level baseline information from earlier inspection, not a full current-session decompilation. Exact method fingerprints, resource IDs, view hierarchy, and safe insertion points have not been validated.
+## Current limitations
+The JADX output currently resides in the user's Termux filesystem. This assistant session cannot directly read that local directory. No exact method body, DEX offset, instruction sequence, resource ID, or fingerprint has yet been independently inspected here. Avoid asking the user to manually inspect Java source; if further device-side transfer is needed, request one compact archive of the targeted files rather than repeated command output.
 
-## Continuity protocol — source of truth
-Before every development session, read this file and `PATCH_ROADMAP.md`. Record exact class/method signatures, resource names and IDs, DEX location and relevant instructions, tool names and versions, commands and output evidence, build/test results, and remaining uncertainty.
+## Patch status
+- No behavior-changing patch implemented.
+- No patched APK generated.
+- No install or device validation performed.
+- Original APK must remain untouched.
+- All development remains on `dev`; never merge to `main` without explicit user approval.
 
-Never mark a patch complete until it compiles, matches the target APK, applies successfully, and passes validation.
-
-## Current handoff
-- Completed: isolated `dev` branch, Morphe scaffold, successful CI build and artifact upload, original APK Release upload, source-file SHA-256 verification.
-- Next exact action: retrieve the release APK into the analysis environment; verify its downloaded hash; decode manifest/resources and decompile all three DEX files.
-- Not complete: current-session binary verification, exact fingerprint mapping, resource mapping, behavior-changing patches, patch application, and device validation.
+## Next work
+1. Obtain the five targeted Java source files and relevant resource table in one compact archive, or retrieve the original APK into a capable analysis environment.
+2. Inspect method bodies and map DEX/resource fingerprints.
+3. Implement one minimal, strictly version-gated patch first; build and apply to a copy.
+4. Expand into independent appearance, layout, icon, folder and animation modules only after the first patch applies cleanly.
+5. Keep roadmap status evidence-based; never call a scaffold or untested patch functional.
