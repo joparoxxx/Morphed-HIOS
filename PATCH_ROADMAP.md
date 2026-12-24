@@ -24,6 +24,12 @@
 - [ ] Validate candidate fingerprints against the exact APK
 
 ## Patch modules
+- [x] Add opt-in standalone clone patch source: rename manifest package to `dev.joparoxxx.hiosenhancer.launcher`
+- [x] Rewrite app-owned provider authorities and declared permission identifiers for clone isolation
+- [x] Remove a declared shared system UID from the clone manifest so it does not request an unavailable platform signature identity
+- [ ] Build and inspect standalone clone patch against the exact baseline APK
+- [ ] Verify output manifest package, provider authority uniqueness, and APK signing/installability
+- [ ] Device-test HOME role, app launch, widgets, gestures, recents, and fallback to stock launcher
 - [x] Implement first opt-in patch source: existing Liquid UI capability checks for Dark Theme, Search Bar and main Settings
 - [x] Compile first Morphe `.mpp` bundle successfully (CI run 51472913152; artifact ID 17722520620)
 - [ ] Apply patch to a copy of the baseline APK and confirm all three fingerprints match
@@ -52,6 +58,8 @@
 
 ## Current handoff
 
+Standalone clone target package: `dev.joparoxxx.hiosenhancer.launcher` (opt-in patch; not yet built/applied/device-tested).
+
 Original APK release:
 https://github.com/joparoxxx/Morphed-HIOS/releases/tag/baseline-hios-16.3.0.389
 
@@ -79,5 +87,7 @@ First patch source:
 `patches/src/main/kotlin/dev/joparoxxx/hiosenhancer/patches/EnableExistingLiquidSettingsUi.kt`
 
 It overrides `isSupportLiquidEffectEnable()` in the three confirmed activity classes to return `Boolean.TRUE`. This selects their existing Liquid UI code paths; it does not add a new blur engine. The Morphe bundle compiles, but the method fingerprints still need to be validated by applying the patch to the exact baseline APK. The patch is opt-in and restricted to version `16.3.0.389`.
+
+Standalone clone patch source: `patches/src/main/kotlin/dev/joparoxxx/hiosenhancer/patches/CloneLauncherAsStandalone.kt`. It changes the manifest identity and app-owned provider/permission identifiers. It deliberately does not claim to reproduce system privileges; Quickstep, gestures, widgets, recents, and HOME-role behavior remain unverified.
 
 Next blocking item: execute the bundle against a copy of the baseline APK and confirm that all three method fingerprints resolve before recommending installation.
