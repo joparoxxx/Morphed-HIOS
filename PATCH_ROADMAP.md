@@ -7,30 +7,36 @@
 - [x] Create isolated `dev` branch; leave `main` untouched
 - [x] Add Morphe Gradle project scaffold
 - [x] Run CI and verify successful `buildAndroid` step
-- [x] Verify CI uploads the generated `.mpp` artifact (run 51467497443; artifact ID 17718398096)
+- [x] Verify CI uploads the generated `.mpp` artifact
 - [x] Upload original baseline APK as GitHub Release asset (tag `baseline-hios-16.3.0.389`)
 - [x] Verify uploaded APK size and SHA-256 against the Termux source file
+- [x] Receive and extract the source handoff archive (26 files; five primary settings classes and resource table)
 
 ## Reverse engineering
 - [x] Reconfirm package/version/SDK and DEX/resource sizes using AAPT and unzip in Termux
 - [x] Decompile all three DEX files with JADX; 11,208 Java files emitted
 - [x] Locate the five known settings classes in the decompiled source tree
 - [x] Identify primary Quickstep launcher activity and key declared services from manifest
-- [ ] Retrieve decompiled source bundle into the repository analysis workspace
-- [ ] Inspect exact method bodies and bytecode for settings, workspace, dock, folder, icon and animation classes
+- [x] Inspect the Liquid capability-check implementation and Dark Theme settings flow
+- [ ] Inspect exact bytecode/register layout for all candidate methods
+- [ ] Inspect Search Bar and main Settings Liquid UI flows in full
 - [ ] Identify exact resource IDs and layout/style definitions
 - [ ] Validate candidate fingerprints against the exact APK
 
 ## Patch modules
-- [ ] Appearance: blur/transparency/glass-like styling
+- [x] Implement first opt-in patch source: existing Liquid UI capability checks for Dark Theme, Search Bar and main Settings
+- [x] Compile first Morphe `.mpp` bundle successfully (CI run 51472913152; artifact ID 17722520620)
+- [ ] Apply patch to a copy of the baseline APK and confirm all three fingerprints match
+- [ ] Verify the patched APK output and run static APK checks
+- [ ] Device-test the Liquid settings screens and rollback behavior
+- [ ] Appearance: blur/transparency/glass-like styling beyond existing built-in Liquid UI
 - [ ] Layout: grid, icon size, dock spacing and labels
 - [ ] Icons: shape/style and themed icon controls
 - [ ] Motion: workspace, folder and app-drawer animations
-- [ ] Settings: expose verified existing options
-- [ ] Add independent toggles and strict compatibility guards
+- [ ] Add additional independent toggles and strict compatibility guards
 
 ## Validation and release
-- [ ] Build `.mpp` with at least one real HiOS patch
+- [x] Build `.mpp` with at least one real HiOS patch source
 - [ ] Apply to a copy of the baseline APK
 - [ ] Verify APK output, signing and install behavior
 - [ ] Test launcher startup, home screen, widgets, gestures, folders and persistence
@@ -39,46 +45,39 @@
 
 ## Rules
 - No guessed fingerprints, methods, IDs or package metadata.
+- A successful compile is not proof that a patch applies to the target APK.
 - No claims of functional support before a successful apply/build test.
 - Keep each patch isolated so one failure does not disable unrelated modules.
 - Never overwrite or redistribute the user's original APK.
-- A successful empty/scaffold build is not a functional launcher patch.
 
 ## Current handoff
-The original APK is available at the GitHub Release URL:
+
+Original APK release:
 https://github.com/joparoxxx/Morphed-HIOS/releases/tag/baseline-hios-16.3.0.389
 
 Source file SHA-256 (verified in Termux):
 `890cc81ff9f4f5f01713d82c0bca69499d6df68e3be52100cc04c1f0d9bc756a`
+
 Size: 31,767,547 bytes.
 
-Termux inspection reconfirmed:
+Termux inspection:
 - Package: `com.transsion.launcher3`
 - Version: `16.3.0.389`; version code: `160300389`
 - compileSdk 36, targetSdk 36, minSdk 35
 - DEX sizes: 8,294,760 / 7,888,044 / 1,744,388 bytes
 - `resources.arsc`: 8,293,728 bytes; binary manifest: 85,460 bytes
-- JADX 1.5.5 emitted 11,208 Java files. It reported six decompilation errors; the bulk output exists and the five settings classes below were found.
+- JADX 1.5.5 emitted 11,208 Java files and reported six decompilation errors.
 
-Confirmed decompiled class paths:
+Confirmed decompiled classes:
 - `com.transsion.launcher3.setting.TrSettingActivity`
 - `com.transsion.launcher3.setting.DarkThemeSettingActivity`
 - `com.transsion.launcher3.setting.FolderSettingActivity`
 - `com.transsion.launcher3.setting.SearchBarSettingActivity`
 - `com.transsion.xlauncher.iconstyle.IconStyleSettingActivity`
 
-Confirmed manifest components include:
-- Home activity: `com.android.launcher3.uioverrides.QuickstepLauncher`
-- Quickstep service: `com.android.quickstep.TouchInteractionService`
-- Taskbar service: `com.android.launcher3.taskbar.process.TaskbarInteractionService`
-- Transsion notification listener: `com.transsion.xlauncher.popup.NotificationListener`
-- Transsion pre-build service: `com.transsion.launcher3.TrLauncherPreBuildService`
+First patch source:
+`patches/src/main/kotlin/dev/joparoxxx/hiosenhancer/patches/EnableExistingLiquidSettingsUi.kt`
 
-Preliminary method evidence from JADX output:
-- `DarkThemeSettingActivity`: `isSupportLiquidEffectEnable()`, `updateSwitch(...)`, `initView(Bundle)`, `doBusiness()`
-- `SearchBarSettingActivity`: `isSupportLiquidEffectEnable()`, `applySearchBarCustomizeVisibility(boolean)`, `updateSwitch(...)`, `initView(Bundle)`, `doBusiness()`
-- `FolderSettingActivity`: `initView(Bundle)`, `doBusiness()`, folder radio-group callbacks and `updateSwitch(...)`
-- `TrSettingActivity`: fields for grid, icon style, folder, search bar, page effect, dock/recents, dynamic effect customization and related settings.
-These names are leads only. Method bodies, DEX offsets, instructions, resource IDs and safe patch points remain unverified.
+It overrides `isSupportLiquidEffectEnable()` in the three confirmed activity classes to return `Boolean.TRUE`. This selects their existing Liquid UI code paths; it does not add a new blur engine. The Morphe bundle compiles, but the method fingerprints still need to be validated by applying the patch to the exact baseline APK. The patch is opt-in and restricted to version `16.3.0.389`.
 
-Next blocking item: make the JADX output available to the analysis workspace without asking the user to manually inspect source. A compact archive containing the five settings Java files plus relevant resource tables is sufficient for the first targeted pass; obtain it only if direct APK analysis is unavailable.
+Next blocking item: execute the bundle against a copy of the baseline APK and confirm that all three method fingerprints resolve before recommending installation.
